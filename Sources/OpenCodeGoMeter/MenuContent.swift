@@ -10,6 +10,10 @@ private enum MeterWindow {
 struct MenuContent: View {
     @ObservedObject var model: UsageModel
 
+    private var l10n: L10n {
+        L10n(language: model.language)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
@@ -31,7 +35,7 @@ struct MenuContent: View {
             Label("OpenCode Go", systemImage: "speedometer")
                 .font(.headline)
             Spacer()
-            Text(model.data?.workspace.name ?? "Limitler")
+            Text(model.data?.workspace.name ?? l10n.limits)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -43,37 +47,40 @@ struct MenuContent: View {
         if let go = model.data?.go {
             VStack(alignment: .leading, spacing: 12) {
                 MeterRow(
-                    title: "5 saat",
+                    title: l10n.rollingWindow,
                     meter: go.rolling,
-                    resetText: resetText(for: go.rolling, window: .rolling)
+                    resetText: resetText(for: go.rolling, window: .rolling),
+                    limitLabel: l10n.limitBadge
                 )
                 MeterRow(
-                    title: "Haftalık",
+                    title: l10n.weeklyWindow,
                     meter: go.weekly,
-                    resetText: resetText(for: go.weekly, window: .weekly)
+                    resetText: resetText(for: go.weekly, window: .weekly),
+                    limitLabel: l10n.limitBadge
                 )
                 MeterRow(
-                    title: "Aylık",
+                    title: l10n.monthlyWindow,
                     meter: go.monthly,
-                    resetText: resetText(for: go.monthly, window: .monthly)
+                    resetText: resetText(for: go.monthly, window: .monthly),
+                    limitLabel: l10n.limitBadge
                 )
             }
 
             if let budgets = model.data?.budgets, !budgets.isEmpty {
-                BudgetsView(budgets: budgets)
+                BudgetsView(budgets: budgets, language: model.language)
             }
         } else if model.isLoading || (model.lastUpdated == nil && model.errorMessage == nil) {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Limitler yükleniyor…")
+                Text(l10n.loadingLimits)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.vertical, 12)
         } else {
-            Text("Henüz veri yok.")
+            Text(l10n.noData)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -89,36 +96,48 @@ struct MenuContent: View {
                 Button {
                     model.refresh()
                 } label: {
-                    Label("Yenile", systemImage: "arrow.clockwise")
+                    Label(l10n.refresh, systemImage: "arrow.clockwise")
                 }
                 .disabled(model.isLoading)
 
                 Button {
                     model.openConsole()
                 } label: {
-                    Label("Console", systemImage: "arrow.up.right.square")
+                    Label(l10n.console, systemImage: "arrow.up.right.square")
+                }
+
+                Button {
+                    model.openDonatePage()
+                } label: {
+                    Label(l10n.donate, systemImage: "heart")
                 }
 
                 Spacer()
 
                 Menu {
-                    Picker("Menü çubuğunda göster", selection: $model.menuBarMetric) {
+                    Picker(l10n.showInMenuBar, selection: $model.menuBarMetric) {
                         ForEach(MenuBarMetric.allCases) { metric in
-                            Text(metric.title).tag(metric)
+                            Text(metric.title(in: model.language)).tag(metric)
+                        }
+                    }
+
+                    Picker(l10n.languageMenu, selection: $model.languagePreference) {
+                        ForEach(AppLanguagePreference.allCases) { preference in
+                            Text(preference.title(in: model.language)).tag(preference)
                         }
                     }
 
                     Divider()
 
-                    Toggle("Açılışta başlat", isOn: $model.launchAtLogin)
-                    Button("opencode yolunu seç…") {
+                    Toggle(l10n.launchAtLogin, isOn: $model.launchAtLogin)
+                    Button(l10n.chooseOpenCodePath) {
                         model.chooseCLIPath()
                     }
                     Divider()
-                    Button("Sürüm \(versionText)") {}
+                    Button(l10n.version(versionText)) {}
                         .disabled(true)
                     Divider()
-                    Button("Çıkış") {
+                    Button(l10n.quit) {
                         NSApplication.shared.terminate(nil)
                     }
                 } label: {
@@ -146,7 +165,7 @@ struct MenuContent: View {
                     .truncationMode(.tail)
                     .help(message)
                 if model.resolvedCLIPath == nil {
-                    Button("Yol seç") {
+                    Button(l10n.choosePath) {
                         model.chooseCLIPath()
                     }
                     .font(.caption2)
@@ -185,35 +204,40 @@ struct MenuContent: View {
 
     private var updatedText: String {
         guard let lastUpdated = model.lastUpdated else {
-            return "Henüz güncellenmedi"
+            return l10n.notUpdatedYet
         }
-        return "Güncellendi \(lastUpdated.formatted(date: .omitted, time: .shortened))"
+        let time = lastUpdated.formatted(
+            Date.FormatStyle(date: .omitted, time: .shortened).locale(model.language.locale)
+        )
+        return l10n.updated(at: time)
     }
 
     private func resetText(for meter: UsageMeter, window: MeterWindow) -> String {
         guard let resetsAt = meter.resetsAt else {
-            return "Sıfırlanma bilgisi yok"
+            return l10n.resetInfoUnavailable
         }
 
         let date = Date(timeIntervalSince1970: resetsAt / 1_000)
         let remaining = date.timeIntervalSinceNow
+        let locale = model.language.locale
 
         switch window {
         case .rolling:
             if remaining <= 0 {
-                return "Birazdan sıfırlanır"
+                return l10n.resetsSoon
             }
-            return "\(UsageFormat.compactDuration(remaining)) sonra sıfırlanır"
+            let duration = UsageFormat.compactDuration(remaining, language: model.language)
+            return l10n.resetsIn(duration)
         case .weekly:
             let formatted = date.formatted(
-                .dateTime.weekday(.abbreviated).hour().minute()
+                .dateTime.weekday(.abbreviated).hour().minute().locale(locale)
             )
-            return "Sıfırlanma: \(formatted)"
+            return l10n.resetAt(formatted)
         case .monthly:
             let formatted = date.formatted(
-                .dateTime.day().month(.abbreviated).hour().minute()
+                .dateTime.day().month(.abbreviated).hour().minute().locale(locale)
             )
-            return "Sıfırlanma: \(formatted)"
+            return l10n.resetAt(formatted)
         }
     }
 }
@@ -222,6 +246,7 @@ private struct MeterRow: View {
     let title: String
     let meter: UsageMeter
     let resetText: String
+    let limitLabel: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -230,7 +255,7 @@ private struct MeterRow: View {
                     .font(.subheadline.weight(.medium))
                 Spacer()
                 if meter.limited {
-                    Text("LİMİT")
+                    Text(limitLabel)
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(.red)
                 }
@@ -262,11 +287,16 @@ private struct MeterRow: View {
 
 private struct BudgetsView: View {
     let budgets: [UsageBudget]
+    let language: AppLanguage
+
+    private var l10n: L10n {
+        L10n(language: language)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Divider()
-            Text("Console bütçeleri")
+            Text(l10n.consoleBudgets)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 
@@ -285,8 +315,8 @@ private struct BudgetsView: View {
 
     private func label(for budget: UsageBudget) -> String {
         if budget.per == "model" {
-            return "Model bütçesi"
+            return l10n.modelBudget
         }
-        return "Bütçe"
+        return l10n.budget
     }
 }

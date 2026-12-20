@@ -14,9 +14,8 @@ OpenCode Go Meter is a small native SwiftUI menu bar app for macOS that shows yo
 - Popover panel with all three windows, color-coded progress bars, and reset times.
 - Limit warning: when a limit is reached, the panel shows a red `LİMİT` label and the menu bar shows a warning triangle.
 - Short Console budgets summary when budgets are returned by the API.
-- Refresh, open OpenCode Console, launch at login, pick a custom `opencode` path, and quit.
-
-The app interface is currently in Turkish. This README documents every control in English.
+- Refresh, open OpenCode Console, use the heart button for the donation page, launch at login, pick a custom `opencode` path, and quit.
+- Interface in **English** and **Turkish**. By default the app follows your system language (Turkish for Turkish systems, English otherwise); change it from `…` > **Language** at any time.
 
 ### Requirements
 
@@ -41,8 +40,8 @@ opencode api get /api/experimental/usage/limits
 ### Privacy
 
 - No analytics, telemetry, crash reporting, or advertising SDKs.
-- The app does not make network requests itself. It runs your local `opencode` CLI, which communicates with OpenCode on your behalf, and opens OpenCode Console in your default browser only when you click **Console**.
-- Preferences (selected menu bar metric and optional custom CLI path) are stored locally in `UserDefaults`.
+- The app does not make network requests itself. It runs your local `opencode` CLI, which communicates with OpenCode on your behalf, and opens OpenCode Console or the donation page in your default browser only when you click the corresponding button.
+- Preferences (selected menu bar metric, app language, and optional custom CLI path) are stored locally in `UserDefaults`.
 - **Launch at login** uses macOS `SMAppService` and can be disabled from the app or from System Settings > General > Login Items.
 - Diagnostic messages are written to the local macOS unified log and are not sent anywhere by the app.
 - When sharing `--check` output or logs publicly, redact your workspace name and local paths.
@@ -55,7 +54,7 @@ Prebuilt universal DMGs (Apple silicon and Intel) are attached to the [Releases 
 2. Optionally verify the download:
 
    ```bash
-   shasum -a 256 -c OpenCode-Go-Meter-1.1.0.dmg.sha256
+   shasum -a 256 -c OpenCode-Go-Meter-1.2.0.dmg.sha256
    ```
 
 3. Open the DMG, drag **OpenCode Go Meter** to **Applications**, eject the disk image, and launch the app.
@@ -96,7 +95,8 @@ Notes:
 
 - The menu bar shows the OpenCode mark and the percentage for the selected window.
 - Click the item to open the panel with the 5-hour, weekly, and monthly windows, reset times, and Console budgets (if any).
-- Use the `…` menu to switch the menu bar metric, toggle **Açılışta başlat** (Launch at Login), choose the `opencode` executable, view the version, or quit.
+- Use the `…` menu to switch the menu bar metric, change the app language, toggle **Launch at login** (Turkish: `Açılışta başlat`), choose the `opencode` executable, view the version, or quit.
+- The heart button in the footer opens the donation page in your default browser.
 - Data refreshes every 2 minutes, when the panel is opened with data older than 30 seconds, and after wake from sleep. Each usage fetch times out after 30 seconds.
 
 ### CLI flags and verification
@@ -110,7 +110,7 @@ You can test the data path without the UI:
 Example output:
 
 ```text
-version: 1.1.0 (2)
+version: 1.2.0 (3)
 cli: /Users/you/.opencode/bin/opencode
 workspace: Default
 rolling: 4% limited=false
@@ -131,7 +131,7 @@ Other flags:
 
 ### Troubleshooting
 
-- **`opencode` command not found:** choose the executable from `…` > `opencode yolunu seç…` (**Select opencode path…**). The app tries, in order: the saved custom path, `OPENCODE_BIN`, `~/.opencode/bin/opencode`, `/opt/homebrew/bin/opencode`, `/usr/local/bin/opencode`, `/usr/bin/opencode`, and finally `command -v opencode` in a `zsh` login shell.
+- **`opencode` command not found:** choose the executable from `…` > **Choose opencode path…** (Turkish: `opencode yolunu seç…`). The app tries, in order: the saved custom path, `OPENCODE_BIN`, `~/.opencode/bin/opencode`, `/opt/homebrew/bin/opencode`, `/usr/local/bin/opencode`, `/usr/bin/opencode`, and finally `command -v opencode` in a `zsh` login shell.
 - **OpenCode Console session not found:** run `opencode auth login` in a terminal, then refresh.
 - **No OpenCode Go subscription shown:** make sure Go, Go Plus, or Go Teams is active and the CLI is signed in to the correct workspace.
 - **Limit data could not be read:** the experimental endpoint may have changed or the CLI returned an unexpected response. Run `opencode api get /api/experimental/usage/limits` manually and check the output.
@@ -144,12 +144,14 @@ Other flags:
 | --- | --- |
 | `Sources/OpenCodeGoMeter/OpenCodeGoMeterApp.swift` | App entry point, menu bar label, and CLI flags |
 | `Sources/OpenCodeGoMeter/MenuContent.swift` | Menu bar popover UI |
+| `Sources/OpenCodeGoMeter/AppLanguage.swift` | Language resolution, preference options, and Turkish/English strings |
 | `Sources/OpenCodeGoMeter/UsageClient.swift` | CLI invocation, response models, and `--check` |
 | `Sources/OpenCodeGoMeter/UsageModel.swift` | Refresh loop, preferences, and launch at login |
 | `Sources/OpenCodeGoMeter/UsageFormat.swift` | Compact duration formatting |
 | `Sources/OpenCodeGoMeter/MenuBarMetric.swift` | Menu bar metric selection |
 | `Sources/OpenCodeGoMeter/OpenCodeMark.swift` | Template menu bar icon drawn in code |
-| `Resources/Info.plist` | App bundle metadata |
+| `Resources/Info.plist` | App bundle metadata and donation URL |
+| `Tests/OpenCodeGoMeterTests/LocalizationTests.swift` | Unit tests for localization, metrics, and duration formatting |
 | `scripts/build-app.sh` | Release build, optional universal binary, bundle assembly, ad-hoc signing, and optional install |
 | `scripts/build-dmg.sh` | Universal DMG build, mount/signature verification, and SHA-256 checksum |
 | `.github/workflows/build.yml` | CI build and DMG verification on macOS |
@@ -157,7 +159,7 @@ Other flags:
 
 ### Contributing
 
-Issues and pull requests are welcome. Keep changes focused, run `./scripts/build-dmg.sh` before opening a PR, and avoid including personal data (workspace names, local paths, tokens) in issues or logs. Maintainers publish a release by pushing a version tag such as `v1.1.0`; the Release workflow builds the DMG and attaches it and its checksum to the GitHub Release.
+Issues and pull requests are welcome. Keep changes focused, run `swift test` and `./scripts/build-dmg.sh` before opening a PR, and avoid including personal data (workspace names, local paths, tokens) in issues or logs. Maintainers publish a release by pushing a version tag such as `v1.2.0`; the Release workflow runs the tests, builds the DMG, and attaches it and its checksum to the GitHub Release.
 
 ### License
 
@@ -177,9 +179,10 @@ OpenCode Go Meter, OpenCode Go kullanım limitlerini tek bakışta gösteren kü
 - Açılır panelde üç pencerenin yüzdesi, renkli ilerleme çubukları ve sıfırlanma zamanları.
 - Limit uyarısı: bir limit dolduğunda panelde kırmızı `LİMİT` etiketi, menü çubuğunda uyarı üçgeni görünür.
 - API bütçe döndürdüğünde Console bütçeleri için kısa bir özet.
-- Yenile, OpenCode Console'u aç, açılışta başlat, özel `opencode` yolu seç ve çıkış.
+- Yenile, OpenCode Console'u aç, bağış sayfası için kalp düğmesini kullan, açılışta başlat, özel `opencode` yolu seç ve çıkış.
+- **Türkçe** ve **İngilizce** arayüz. Uygulama varsayılan olarak sistem dilini izler (Türkçe sistemlerde Türkçe, diğerlerinde İngilizce); dil `…` > **Dil** menüsünden her zaman değiştirilebilir.
 
-Uygulama arayüzü şu anda Türkçedir. Bu README'deki İngilizce bölüm tüm kontrolleri açıklar.
+README'nin İngilizce ve Türkçe bölümleri aynı içeriği sunar.
 
 ### Gereksinimler
 
@@ -204,8 +207,8 @@ opencode api get /api/experimental/usage/limits
 ### Gizlilik
 
 - Analitik, telemetri, çökme raporlama veya reklam SDK'sı yoktur.
-- Uygulama kendisi ağ isteği yapmaz. Sizin adınıza OpenCode ile iletişim kuran yerel `opencode` CLI'sını çalıştırır ve yalnızca **Console** düğmesine tıkladığınızda OpenCode Console'u varsayılan tarayıcınızda açar.
-- Tercihler (seçilen menü çubuğu metriği ve isteğe bağlı özel CLI yolu) `UserDefaults` içinde yerel olarak saklanır.
+- Uygulama kendisi ağ isteği yapmaz. Sizin adınıza OpenCode ile iletişim kuran yerel `opencode` CLI'sını çalıştırır ve yalnızca ilgili düğmeye tıkladığınızda OpenCode Console'u veya bağış sayfasını varsayılan tarayıcınızda açar.
+- Tercihler (seçilen menü çubuğu metriği, uygulama dili ve isteğe bağlı özel CLI yolu) `UserDefaults` içinde yerel olarak saklanır.
 - **Açılışta başlat** macOS `SMAppService` kullanır; uygulamadan veya Sistem Ayarları > Genel > Giriş Öğeleri bölümünden kapatılabilir.
 - Tanılama mesajları yerel macOS birleşik günlüğüne yazılır; uygulama tarafından hiçbir yere gönderilmez.
 - `--check` çıktısını veya günlükleri herkese açık paylaşırken çalışma alanı adınızı ve yerel yollarınızı gizleyin.
@@ -218,7 +221,7 @@ opencode api get /api/experimental/usage/limits
 2. İsteğe bağlı olarak indirmeyi doğrulayın:
 
    ```bash
-   shasum -a 256 -c OpenCode-Go-Meter-1.1.0.dmg.sha256
+   shasum -a 256 -c OpenCode-Go-Meter-1.2.0.dmg.sha256
    ```
 
 3. DMG'yi açın, **OpenCode Go Meter** uygulamasını **Applications** klasörüne sürükleyin, disk imajını çıkarın ve uygulamayı başlatın.
@@ -259,7 +262,8 @@ Notlar:
 
 - Menü çubuğunda OpenCode simgesi ve seçilen pencerenin yüzdesi görünür.
 - Öğeye tıklayınca 5 saatlik, haftalık ve aylık pencereleri, sıfırlanma zamanlarını ve varsa Console bütçelerini gösteren panel açılır.
-- `…` menüsünden menü çubuğu metriği değiştirilebilir, **Açılışta başlat** açılıp kapatılabilir, `opencode` çalıştırılabilir dosyası seçilebilir, sürüm görüntülenebilir veya uygulamadan çıkılabilir.
+- `…` menüsünden menü çubuğu metriği değiştirilebilir, uygulama dili seçilebilir, **Açılışta başlat** açılıp kapatılabilir, `opencode` çalıştırılabilir dosyası seçilebilir, sürüm görüntülenebilir veya uygulamadan çıkılabilir.
+- Alt satırdaki kalp düğmesi bağış sayfasını varsayılan tarayıcınızda açar.
 - Veri 2 dakikada bir, panel açıldığında veri 30 saniyeden eskiyse ve uyku sonrası yenilenir. Her kullanım verisi çağrısı 30 saniye sonra zaman aşımına uğrar.
 
 ### CLI bayrakları ve doğrulama
@@ -273,7 +277,7 @@ Veri yolunu arayüz olmadan test edebilirsiniz:
 Örnek çıktı:
 
 ```text
-version: 1.1.0 (2)
+version: 1.2.0 (3)
 cli: /Users/you/.opencode/bin/opencode
 workspace: Default
 rolling: 4% limited=false
@@ -307,12 +311,14 @@ Diğer bayraklar:
 | --- | --- |
 | `Sources/OpenCodeGoMeter/OpenCodeGoMeterApp.swift` | Uygulama girişi, menü çubuğu etiketi ve CLI bayrakları |
 | `Sources/OpenCodeGoMeter/MenuContent.swift` | Menü çubuğu açılır panel arayüzü |
+| `Sources/OpenCodeGoMeter/AppLanguage.swift` | Dil çözümleme, tercih seçenekleri ve Türkçe/İngilizce metinler |
 | `Sources/OpenCodeGoMeter/UsageClient.swift` | CLI çağrısı, yanıt modelleri ve `--check` |
 | `Sources/OpenCodeGoMeter/UsageModel.swift` | Yenileme döngüsü, tercihler ve açılışta başlatma |
 | `Sources/OpenCodeGoMeter/UsageFormat.swift` | Kısa süre biçimlendirme |
 | `Sources/OpenCodeGoMeter/MenuBarMetric.swift` | Menü çubuğu metriği seçimi |
 | `Sources/OpenCodeGoMeter/OpenCodeMark.swift` | Kodla çizilen template menü çubuğu simgesi |
-| `Resources/Info.plist` | Uygulama paketi meta verileri |
+| `Resources/Info.plist` | Uygulama paketi meta verileri ve bağış adresi |
+| `Tests/OpenCodeGoMeterTests/LocalizationTests.swift` | Yerelleştirme, metrikler ve süre biçimlendirme birim testleri |
 | `scripts/build-app.sh` | Release derleme, isteğe bağlı evrensel ikili, paket oluşturma, ad-hoc imzalama ve isteğe bağlı kurulum |
 | `scripts/build-dmg.sh` | Evrensel DMG derleme, bağlama/imza doğrulaması ve SHA-256 sağlama toplamı |
 | `.github/workflows/build.yml` | macOS üzerinde CI derlemesi ve DMG doğrulaması |
@@ -320,7 +326,7 @@ Diğer bayraklar:
 
 ### Katkıda bulunma
 
-Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Değişiklikleri odaklı tutun, PR açmadan önce `./scripts/build-dmg.sh` çalıştırın ve hata bildirimlerinde veya günlüklerde kişisel verileri (çalışma alanı adları, yerel yollar, belirteçler) paylaşmaktan kaçının. Bakımcılar `v1.1.0` gibi bir sürüm etiketi göndererek sürüm yayımlar; Release workflow DMG'yi derler ve sağlama toplamıyla birlikte GitHub Sürümüne ekler.
+Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Değişiklikleri odaklı tutun, PR açmadan önce `swift test` ve `./scripts/build-dmg.sh` çalıştırın ve hata bildirimlerinde veya günlüklerde kişisel verileri (çalışma alanı adları, yerel yollar, belirteçler) paylaşmaktan kaçının. Bakımcılar `v1.2.0` gibi bir sürüm etiketi göndererek sürüm yayımlar; Release workflow testleri çalıştırır, DMG'yi derler ve sağlama toplamıyla birlikte GitHub Sürümüne ekler.
 
 ### Lisans
 

@@ -48,31 +48,35 @@ struct UsageBudget: Decodable, Sendable, Identifiable {
 
 // MARK: - Errors
 
-enum UsageError: LocalizedError, Sendable {
+enum UsageError: Error, Sendable {
     case cliNotFound
     case launchFailed(String)
     case timedOut
     case commandFailed(String)
+    case commandExited(Int32)
     case invalidOutput(String)
     case notSignedIn
     case noGoPlan
 
-    var errorDescription: String? {
+    func message(in language: AppLanguage) -> String {
+        let l10n = L10n(language: language)
         switch self {
         case .cliNotFound:
-            return "opencode komutu bulunamadı. Aşağıdan yolunu seçebilirsin."
+            return l10n.cliNotFound
         case .launchFailed(let message):
-            return "opencode çalıştırılamadı: \(message)"
+            return l10n.launchFailed(message)
         case .timedOut:
-            return "opencode 30 saniye içinde yanıt vermedi."
+            return l10n.timedOut
         case .commandFailed(let message):
             return message
+        case .commandExited(let code):
+            return l10n.commandExited(code)
         case .invalidOutput(let message):
-            return "Limit verisi okunamadı: \(message)"
+            return l10n.invalidOutput(message)
         case .notSignedIn:
-            return "OpenCode Console oturumu bulunamadı. Terminalde `opencode auth login` ile giriş yap."
+            return l10n.notSignedIn
         case .noGoPlan:
-            return "Bu hesapta OpenCode Go aboneliği görünmüyor."
+            return l10n.noGoPlan
         }
     }
 }
@@ -82,6 +86,7 @@ enum UsageError: LocalizedError, Sendable {
 enum SettingsKeys {
     static let cliPath = "cliPath"
     static let menuBarMetric = "menuBarMetric"
+    static let language = "appLanguage"
 }
 
 // MARK: - Client
@@ -137,10 +142,11 @@ struct UsageClient: Sendable {
         let result = try run(timeout: timeout)
 
         if result.exitCode != 0 {
-            let message = decodeErrorMessage(from: result.stdout)
-                ?? trimmedString(from: result.stderr)
-                ?? "opencode komutu \(result.exitCode) koduyla çıktı."
-            throw UsageError.commandFailed(message)
+            if let message = decodeErrorMessage(from: result.stdout)
+                ?? trimmedString(from: result.stderr) {
+                throw UsageError.commandFailed(message)
+            }
+            throw UsageError.commandExited(result.exitCode)
         }
 
         let snapshot: UsageSnapshot
@@ -319,7 +325,7 @@ extension UsageClient {
             print("menuBarMetric: \(UserDefaults.standard.string(forKey: SettingsKeys.menuBarMetric) ?? "rolling")")
             exit(0)
         } catch {
-            let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            let message = (error as? UsageError)?.message(in: .english) ?? error.localizedDescription
             FileHandle.standardError.write(Data("error: \(message)\n".utf8))
             exit(1)
         }

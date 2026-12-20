@@ -13,6 +13,11 @@ let package = Package(
         .executableTarget(
             name: "OpenCodeGoMeter",
             path: "Sources/OpenCodeGoMeter"
+        ),
+        .testTarget(
+            name: "OpenCodeGoMeterTests",
+            dependencies: ["OpenCodeGoMeter"],
+            path: "Tests/OpenCodeGoMeterTests"
         )
     ]
 )

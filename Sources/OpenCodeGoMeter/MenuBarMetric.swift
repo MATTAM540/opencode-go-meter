@@ -8,16 +8,17 @@ enum MenuBarMetric: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    func title(in language: AppLanguage) -> String {
+        let l10n = L10n(language: language)
         switch self {
         case .rolling:
-            return "5 saatlik"
+            return l10n.metricRolling
         case .weekly:
-            return "Haftalık"
+            return l10n.metricWeekly
         case .monthly:
-            return "Aylık"
+            return l10n.metricMonthly
         case .maximum:
-            return "En yüksek"
+            return l10n.metricMaximum
         }
     }
 

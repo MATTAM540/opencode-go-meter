@@ -15,5 +15,8 @@ jobs:
       - name: Validate Info.plist
         run: plutil -lint Resources/Info.plist
 
+      - name: Run tests
+        run: swift test
+
       - name: Build DMG
         run: ./scripts/build-dmg.sh

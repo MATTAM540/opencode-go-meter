@@ -10,18 +10,50 @@ private enum RefreshOutcome: Sendable {
     case failure(UsageError, String?)
 }
 
+private enum ErrorState: Sendable {
+    case usage(UsageError)
+    case selectedFileNotExecutable
+    case launchAtLoginRequiresApproval
+    case launchAtLoginFailed(String)
+
+    func message(in language: AppLanguage) -> String {
+        let l10n = L10n(language: language)
+        switch self {
+        case .usage(let error):
+            return error.message(in: language)
+        case .selectedFileNotExecutable:
+            return l10n.selectedFileNotExecutable
+        case .launchAtLoginRequiresApproval:
+            return l10n.launchAtLoginRequiresApproval
+        case .launchAtLoginFailed(let message):
+            return l10n.launchAtLoginFailed(message)
+        }
+    }
+}
+
 @MainActor
 final class UsageModel: ObservableObject {
     @Published private(set) var data: UsageData?
     @Published private(set) var lastUpdated: Date?
-    @Published private(set) var errorMessage: String?
     @Published private(set) var isLoading = false
     @Published private(set) var resolvedCLIPath: String?
+    @Published private(set) var language: AppLanguage = .english
+    @Published private var errorState: ErrorState?
+
+    @Published var languagePreference: AppLanguagePreference = .system {
+        didSet {
+            guard languagePreference != oldValue else { return }
+            UserDefaults.standard.set(languagePreference.rawValue, forKey: SettingsKeys.language)
+            language = AppLanguage.resolve(preference: languagePreference)
+        }
+    }
+
     @Published var menuBarMetric: MenuBarMetric = .rolling {
         didSet {
             UserDefaults.standard.set(menuBarMetric.rawValue, forKey: SettingsKeys.menuBarMetric)
         }
     }
+
     @Published var launchAtLogin: Bool = false {
         didSet {
             guard !isUpdatingLaunchAtLogin else { return }
@@ -29,8 +61,13 @@ final class UsageModel: ObservableObject {
         }
     }
 
+    var errorMessage: String? {
+        errorState?.message(in: language)
+    }
+
     private static let refreshInterval: TimeInterval = 120
     private static let staleAfter: TimeInterval = 30
+    private static let donateURLInfoKey = "OpenCodeGoMeterDonateURL"
 
     private var timer: Timer?
     private var refreshTask: Task<Void, Never>?
@@ -44,6 +81,11 @@ final class UsageModel: ObservableObject {
             resolvedCLIPath = nil
         }
 
+        let preference = UserDefaults.standard.string(forKey: SettingsKeys.language)
+            .flatMap(AppLanguagePreference.init(rawValue:)) ?? .system
+        languagePreference = preference
+        language = AppLanguage.resolve(preference: preference)
+
         if let raw = UserDefaults.standard.string(forKey: SettingsKeys.menuBarMetric),
            let metric = MenuBarMetric(rawValue: raw) {
             menuBarMetric = metric
@@ -52,7 +94,7 @@ final class UsageModel: ObservableObject {
         isUpdatingLaunchAtLogin = true
         launchAtLogin = SMAppService.mainApp.status == .enabled
         isUpdatingLaunchAtLogin = false
-        logger.info("initial login status=\(SMAppService.mainApp.status.rawValue, privacy: .public) menuBarMetric=\(self.menuBarMetric.rawValue, privacy: .public)")
+        logger.info("initial login status=\(SMAppService.mainApp.status.rawValue, privacy: .public) menuBarMetric=\(self.menuBarMetric.rawValue, privacy: .public) language=\(self.language.rawValue, privacy: .public)")
 
         timer = Timer.scheduledTimer(withTimeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in
@@ -121,7 +163,7 @@ final class UsageModel: ObservableObject {
             self.data = data
             self.resolvedCLIPath = path
             self.lastUpdated = Date()
-            self.errorMessage = nil
+            self.errorState = nil
             if let go = data.go {
                 logger.info("usage updated rolling=\(Int(go.rolling.percent)) weekly=\(Int(go.weekly.percent)) monthly=\(Int(go.monthly.percent))")
             }
@@ -129,8 +171,8 @@ final class UsageModel: ObservableObject {
             if let path {
                 self.resolvedCLIPath = path
             }
-            self.errorMessage = error.errorDescription
-            logger.error("usage refresh failed: \(error.errorDescription ?? "unknown", privacy: .public)")
+            self.errorState = .usage(error)
+            logger.error("usage refresh failed: \(error.message(in: .english), privacy: .public)")
         }
 
         isLoading = false
@@ -149,13 +191,22 @@ final class UsageModel: ObservableObject {
         }
     }
 
+    func openDonatePage() {
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: Self.donateURLInfoKey) as? String,
+              let url = URL(string: raw) else {
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
     func chooseCLIPath() {
+        let l10n = L10n(language: language)
         NSApp.activate(ignoringOtherApps: true)
 
         let panel = NSOpenPanel()
-        panel.title = "opencode komutunu seç"
-        panel.message = "OpenCode CLI çalıştırılabilir dosyasını seç."
-        panel.prompt = "Seç"
+        panel.title = l10n.chooseCLIPanelTitle
+        panel.message = l10n.chooseCLIPanelMessage
+        panel.prompt = l10n.chooseCLIPanelPrompt
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
@@ -167,7 +218,7 @@ final class UsageModel: ObservableObject {
         }
 
         guard FileManager.default.isExecutableFile(atPath: url.path) else {
-            errorMessage = "Seçilen dosya çalıştırılabilir değil."
+            errorState = .selectedFileNotExecutable
             return
         }
 
@@ -177,10 +228,15 @@ final class UsageModel: ObservableObject {
     }
 
     var tooltip: String {
+        let l10n = L10n(language: language)
         guard let go = data?.go else {
-            return errorMessage ?? "OpenCode Go limitleri"
+            return errorMessage ?? l10n.defaultTooltip
         }
-        return "5 saat %\(Int(go.rolling.percent)) · Haftalık %\(Int(go.weekly.percent)) · Aylık %\(Int(go.monthly.percent))"
+        return l10n.tooltip(
+            rolling: Int(go.rolling.percent),
+            weekly: Int(go.weekly.percent),
+            monthly: Int(go.monthly.percent)
+        )
     }
 
     // MARK: Launch at login
@@ -194,17 +250,17 @@ final class UsageModel: ObservableObject {
             }
 
             if SMAppService.mainApp.status == .requiresApproval {
-                errorMessage = "Açılışta başlatmak için Sistem Ayarları > Genel > Giriş Öğeleri bölümünden onay ver."
+                errorState = .launchAtLoginRequiresApproval
                 logger.info("launch at login requires approval")
             } else {
-                errorMessage = nil
+                errorState = nil
                 logger.info("launch at login set to \(enabled, privacy: .public)")
             }
         } catch {
             isUpdatingLaunchAtLogin = true
             launchAtLogin = SMAppService.mainApp.status == .enabled
             isUpdatingLaunchAtLogin = false
-            errorMessage = "Açılışta başlatma ayarlanamadı: \(error.localizedDescription)"
+            errorState = .launchAtLoginFailed(error.localizedDescription)
             logger.error("launch at login failed: \(error.localizedDescription, privacy: .public)")
         }
     }
