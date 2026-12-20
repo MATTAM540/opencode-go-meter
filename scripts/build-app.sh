@@ -75,6 +75,10 @@ if [[ "$CODE_SIGN_IDENTITY" != "-" ]]; then
   SIGN_FLAGS+=(--options runtime --timestamp)
 fi
 if [[ -n "${CODE_SIGN_KEYCHAIN:-}" ]]; then
+  if [[ -n "${CODE_SIGN_KEYCHAIN_PASSWORD:-}" ]]; then
+    security unlock-keychain -p "$CODE_SIGN_KEYCHAIN_PASSWORD" "$CODE_SIGN_KEYCHAIN"
+  fi
+  security list-keychains -d user -s "$CODE_SIGN_KEYCHAIN" $(security list-keychains -d user | tr -d '"')
   SIGN_FLAGS+=(--keychain "$CODE_SIGN_KEYCHAIN")
 fi
 

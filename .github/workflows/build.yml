@@ -35,6 +35,7 @@ jobs:
         env:
           CODE_SIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
           CODE_SIGN_KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+          CODE_SIGN_KEYCHAIN_PASSWORD: ${{ steps.signing.outputs.keychain_password }}
           NOTARIZE: ${{ steps.signing.outputs.notarize }}
           NOTARY_KEY_PATH: ${{ steps.signing.outputs.notary_key_path }}
           NOTARY_KEY_ID: ${{ secrets.ASC_KEY_ID }}

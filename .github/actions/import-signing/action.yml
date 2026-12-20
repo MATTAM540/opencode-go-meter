@@ -25,6 +25,9 @@ outputs:
   keychain:
     description: Path to the temporary signing keychain
     value: ${{ steps.signing.outputs.keychain }}
+  keychain_password:
+    description: Password for the temporary signing keychain
+    value: ${{ steps.signing.outputs.keychain_password }}
   notarize:
     description: "1 when signing and notarization are configured, otherwise 0"
     value: ${{ steps.signing.outputs.notarize }}
@@ -52,6 +55,7 @@ runs:
           {
             echo "identity=-"
             echo "keychain="
+            echo "keychain_password="
             echo "notarize=0"
             echo "notary_key_path="
           } >> "$GITHUB_OUTPUT"
@@ -75,6 +79,8 @@ runs:
         security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
         security import "$P12_PATH" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
         security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+        security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+        security default-keychain -d user -s "$KEYCHAIN"
         rm -f "$P12_PATH"
 
         IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | awk '/Developer ID Application/ {print $2; exit}')"
@@ -89,6 +95,7 @@ runs:
         {
           echo "identity=$IDENTITY"
           echo "keychain=$KEYCHAIN"
+          echo "keychain_password=$KEYCHAIN_PASSWORD"
           echo "notarize=1"
           echo "notary_key_path=$NOTARY_KEY_PATH"
         } >> "$GITHUB_OUTPUT"

@@ -83,6 +83,9 @@ hdiutil create \
 if [[ "$CODE_SIGN_IDENTITY" != "-" ]]; then
   DMG_SIGN_ARGS=(--force --timestamp --sign "$CODE_SIGN_IDENTITY")
   if [[ -n "${CODE_SIGN_KEYCHAIN:-}" ]]; then
+    if [[ -n "${CODE_SIGN_KEYCHAIN_PASSWORD:-}" ]]; then
+      security unlock-keychain -p "$CODE_SIGN_KEYCHAIN_PASSWORD" "$CODE_SIGN_KEYCHAIN"
+    fi
     DMG_SIGN_ARGS+=(--keychain "$CODE_SIGN_KEYCHAIN")
   fi
   codesign "${DMG_SIGN_ARGS[@]}" "$DMG_PATH"
