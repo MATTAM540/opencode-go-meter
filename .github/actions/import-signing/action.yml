@@ -2,19 +2,19 @@ name: Import signing certificate
 description: Import the Developer ID Application certificate into a temporary keychain and write the App Store Connect API key for notarization.
 
 inputs:
-  p12-base64:
+  p12_base64:
     description: Base64-encoded Developer ID Application .p12
     required: false
-  p12-password:
+  p12_password:
     description: Password for the .p12
     required: false
-  asc-api-key:
+  asc_api_key:
     description: App Store Connect API key (.p8) contents
     required: false
-  asc-key-id:
+  asc_key_id:
     description: App Store Connect API key ID
     required: false
-  asc-issuer-id:
+  asc_issuer_id:
     description: App Store Connect issuer ID
     required: false
 
@@ -28,9 +28,9 @@ outputs:
   notarize:
     description: "1 when signing and notarization are configured, otherwise 0"
     value: ${{ steps.signing.outputs.notarize }}
-  notary-key-path:
+  notary_key_path:
     description: Path to the App Store Connect API key written for notarytool
-    value: ${{ steps.signing.outputs.notary-key-path }}
+    value: ${{ steps.signing.outputs.notary_key_path }}
 
 runs:
   using: composite
@@ -38,11 +38,11 @@ runs:
     - id: signing
       shell: bash
       env:
-        P12_BASE64: ${{ inputs.p12-base64 }}
-        P12_PASSWORD: ${{ inputs.p12-password }}
-        ASC_API_KEY: ${{ inputs.asc-api-key }}
-        ASC_KEY_ID: ${{ inputs.asc-key-id }}
-        ASC_ISSUER_ID: ${{ inputs.asc-issuer-id }}
+        P12_BASE64: ${{ inputs.p12_base64 }}
+        P12_PASSWORD: ${{ inputs.p12_password }}
+        ASC_API_KEY: ${{ inputs.asc_api_key }}
+        ASC_KEY_ID: ${{ inputs.asc_key_id }}
+        ASC_ISSUER_ID: ${{ inputs.asc_issuer_id }}
       run: |
         set -euo pipefail
         NOTARY_KEY_PATH="$RUNNER_TEMP/asc-api-key.p8"
@@ -53,7 +53,7 @@ runs:
             echo "identity=-"
             echo "keychain="
             echo "notarize=0"
-            echo "notary-key-path="
+            echo "notary_key_path="
           } >> "$GITHUB_OUTPUT"
           exit 0
         fi
@@ -90,5 +90,5 @@ runs:
           echo "identity=$IDENTITY"
           echo "keychain=$KEYCHAIN"
           echo "notarize=1"
-          echo "notary-key-path=$NOTARY_KEY_PATH"
+          echo "notary_key_path=$NOTARY_KEY_PATH"
         } >> "$GITHUB_OUTPUT"

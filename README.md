@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" alt="OpenCode Go Meter icon">
+
 # OpenCode Go Meter
 
 **English** | [Türkçe](#türkçe)
@@ -164,6 +166,8 @@ Other flags:
 | `Sources/OpenCodeGoMeter/MenuBarMetric.swift` | Menu bar metric selection |
 | `Sources/OpenCodeGoMeter/OpenCodeMark.swift` | Template menu bar icon drawn in code |
 | `Resources/Info.plist` | App bundle metadata and donation URL |
+| `Resources/AppIcon.icns` | macOS app icon (all standard sizes) |
+| `Resources/AppIcon-1024.png` | Master 1024px app icon |
 | `Tests/OpenCodeGoMeterTests/LocalizationTests.swift` | Unit tests for localization, metrics, and duration formatting |
 | `Tests/OpenCodeGoMeterTests/ScreenshotRendererTests.swift` | README screenshot generator (runs when `RENDER_SCREENSHOTS_DIR` is set) |
 | `docs/screenshots/` | README screenshots rendered from the app UI with sample data |
@@ -348,6 +352,8 @@ Diğer bayraklar:
 | `Sources/OpenCodeGoMeter/MenuBarMetric.swift` | Menü çubuğu metriği seçimi |
 | `Sources/OpenCodeGoMeter/OpenCodeMark.swift` | Kodla çizilen template menü çubuğu simgesi |
 | `Resources/Info.plist` | Uygulama paketi meta verileri ve bağış adresi |
+| `Resources/AppIcon.icns` | macOS uygulama ikonu (tüm standart boyutlar) |
+| `Resources/AppIcon-1024.png` | 1024px ana uygulama ikonu |
 | `Tests/OpenCodeGoMeterTests/LocalizationTests.swift` | Yerelleştirme, metrikler ve süre biçimlendirme birim testleri |
 | `Tests/OpenCodeGoMeterTests/ScreenshotRendererTests.swift` | README ekran görüntüsü üreticisi (`RENDER_SCREENSHOTS_DIR` ayarlıysa çalışır) |
 | `docs/screenshots/` | Uygulama arayüzünden örnek veriyle üretilen README ekran görüntüleri |

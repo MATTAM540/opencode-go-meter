@@ -65,12 +65,6 @@ fi
 
 CODE_SIGN_IDENTITY="$CODE_SIGN_IDENTITY" ./scripts/build-app.sh --universal
 
-if [[ "$NOTARIZE" == "1" ]]; then
-  ditto -c -k --keepParent "$APP_DIR" "$WORK_DIR/app.zip"
-  notarize_path "$WORK_DIR/app.zip"
-  rm -f "$WORK_DIR/app.zip"
-fi
-
 mkdir -p "$SOURCE_DIR" "$DIST_DIR"
 cp -R "$APP_DIR" "$SOURCE_DIR/$APP_NAME.app"
 ln -s /Applications "$SOURCE_DIR/Applications"
@@ -106,6 +100,7 @@ MOUNTED=1
 test -x "$MOUNT_DIR/$APP_NAME.app/Contents/MacOS/$EXECUTABLE"
 test -L "$MOUNT_DIR/Applications"
 test -d "$MOUNT_DIR/$APP_NAME.app/Contents/Frameworks/Sparkle.framework"
+test -f "$MOUNT_DIR/$APP_NAME.app/Contents/Resources/AppIcon.icns"
 codesign --verify --deep --strict --verbose=2 "$MOUNT_DIR/$APP_NAME.app"
 
 ARCHS="$(lipo -archs "$MOUNT_DIR/$APP_NAME.app/Contents/MacOS/$EXECUTABLE")"
