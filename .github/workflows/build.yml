@@ -1,0 +1,17 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Info.plist
+        run: plutil -lint Resources/Info.plist
+
+      - name: Build app bundle
+        run: ./scripts/build-app.sh
