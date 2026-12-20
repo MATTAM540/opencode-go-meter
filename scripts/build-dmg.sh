@@ -9,6 +9,8 @@ EXECUTABLE="OpenCodeGoMeter"
 INFO_PLIST="$ROOT/Resources/Info.plist"
 APP_DIR="$ROOT/build/$APP_NAME.app"
 DIST_DIR="$ROOT/build/release"
+CODE_SIGN_IDENTITY="${CODE_SIGN_IDENTITY:--}"
+NOTARIZE="${NOTARIZE:-0}"
 
 VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$INFO_PLIST")"
 DMG_NAME="OpenCode-Go-Meter-$VERSION.dmg"
@@ -28,7 +30,46 @@ cleanup() {
 }
 trap cleanup EXIT
 
-./scripts/build-app.sh --universal
+notarize_path() {
+  local path="$1"
+  local result status
+  echo "Submitting for notarization: $path"
+  result="$(xcrun notarytool submit "$path" \
+    --key "$NOTARY_KEY_PATH" \
+    --key-id "$NOTARY_KEY_ID" \
+    --issuer "$NOTARY_ISSUER_ID" \
+    --wait \
+    --output-format json)"
+  status="$(printf '%s' "$result" | python3 -c 'import json, sys; print(json.load(sys.stdin).get("status", ""))')"
+  if [[ "$status" != "Accepted" ]]; then
+    printf '%s\n' "$result" >&2
+    echo "Notarization failed: $status" >&2
+    exit 1
+  fi
+  xcrun stapler staple "$path"
+  xcrun stapler validate "$path"
+}
+
+if [[ "$NOTARIZE" == "1" ]]; then
+  if [[ "$CODE_SIGN_IDENTITY" == "-" ]]; then
+    echo "Notarization requires a Developer ID code signing identity." >&2
+    exit 1
+  fi
+  for var in NOTARY_KEY_PATH NOTARY_KEY_ID NOTARY_ISSUER_ID; do
+    if [[ -z "${!var:-}" ]]; then
+      echo "Missing required notarization environment variable: $var" >&2
+      exit 1
+    fi
+  done
+fi
+
+CODE_SIGN_IDENTITY="$CODE_SIGN_IDENTITY" ./scripts/build-app.sh --universal
+
+if [[ "$NOTARIZE" == "1" ]]; then
+  ditto -c -k --keepParent "$APP_DIR" "$WORK_DIR/app.zip"
+  notarize_path "$WORK_DIR/app.zip"
+  rm -f "$WORK_DIR/app.zip"
+fi
 
 mkdir -p "$SOURCE_DIR" "$DIST_DIR"
 cp -R "$APP_DIR" "$SOURCE_DIR/$APP_NAME.app"
@@ -45,13 +86,27 @@ hdiutil create \
   -ov \
   "$DMG_PATH"
 
+if [[ "$CODE_SIGN_IDENTITY" != "-" ]]; then
+  DMG_SIGN_ARGS=(--force --timestamp --sign "$CODE_SIGN_IDENTITY")
+  if [[ -n "${CODE_SIGN_KEYCHAIN:-}" ]]; then
+    DMG_SIGN_ARGS+=(--keychain "$CODE_SIGN_KEYCHAIN")
+  fi
+  codesign "${DMG_SIGN_ARGS[@]}" "$DMG_PATH"
+fi
+
+if [[ "$NOTARIZE" == "1" ]]; then
+  notarize_path "$DMG_PATH"
+  spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG_PATH"
+fi
+
 mkdir -p "$MOUNT_DIR"
 hdiutil attach -quiet -readonly -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_PATH"
 MOUNTED=1
 
 test -x "$MOUNT_DIR/$APP_NAME.app/Contents/MacOS/$EXECUTABLE"
 test -L "$MOUNT_DIR/Applications"
-codesign --verify --verbose=2 "$MOUNT_DIR/$APP_NAME.app"
+test -d "$MOUNT_DIR/$APP_NAME.app/Contents/Frameworks/Sparkle.framework"
+codesign --verify --deep --strict --verbose=2 "$MOUNT_DIR/$APP_NAME.app"
 
 ARCHS="$(lipo -archs "$MOUNT_DIR/$APP_NAME.app/Contents/MacOS/$EXECUTABLE")"
 if [[ " $ARCHS " != *" arm64 "* || " $ARCHS " != *" x86_64 "* ]]; then

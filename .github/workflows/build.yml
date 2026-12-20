@@ -12,11 +12,31 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Resolve Swift packages
+        run: swift package resolve
+
       - name: Validate Info.plist
         run: plutil -lint Resources/Info.plist
 
       - name: Run tests
         run: swift test
 
-      - name: Build DMG
+      - name: Prepare signing
+        id: signing
+        uses: ./.github/actions/import-signing
+        env:
+          P12_BASE64: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+
+      - name: Build signed and notarized DMG
+        env:
+          CODE_SIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
+          CODE_SIGN_KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+          NOTARIZE: ${{ steps.signing.outputs.notarize }}
+          NOTARY_KEY_PATH: ${{ steps.signing.outputs.notary-key-path }}
+          NOTARY_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: ./scripts/build-dmg.sh

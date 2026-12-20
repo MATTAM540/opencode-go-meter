@@ -50,6 +50,8 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(en.languageMenu, "Language")
         XCTAssertEqual(tr.resetsIn("5dk"), "5dk sonra sıfırlanır")
         XCTAssertEqual(en.resetsIn("5m"), "Resets in 5m")
+        XCTAssertEqual(tr.checkForUpdates, "Güncellemeleri kontrol et…")
+        XCTAssertEqual(en.checkForUpdates, "Check for Updates…")
         XCTAssertEqual(tr.version("1.2.0 (3)"), "Sürüm 1.2.0 (3)")
         XCTAssertEqual(en.version("1.2.0 (3)"), "Version 1.2.0 (3)")
         XCTAssertEqual(

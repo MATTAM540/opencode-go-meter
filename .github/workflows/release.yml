@@ -13,6 +13,20 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check tag matches Info.plist version
+        run: |
+          set -euo pipefail
+          VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)"
+          if [[ "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match CFBundleShortVersionString $VERSION" >&2
+            exit 1
+          fi
+
+      - name: Resolve Swift packages
+        run: swift package resolve
 
       - name: Validate Info.plist
         run: plutil -lint Resources/Info.plist
@@ -20,34 +34,81 @@ jobs:
       - name: Run tests
         run: swift test
 
-      - name: Build DMG
+      - name: Prepare signing
+        id: signing
+        uses: ./.github/actions/import-signing
+        env:
+          P12_BASE64: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+
+      - name: Require Developer ID signing for releases
+        if: steps.signing.outputs.notarize != '1'
+        run: |
+          echo "Release publishing requires DEVELOPER_ID_P12, DEVELOPER_ID_P12_PASSWORD, ASC_API_KEY, ASC_KEY_ID and ASC_ISSUER_ID secrets." >&2
+          exit 1
+
+      - name: Build signed and notarized DMG
+        env:
+          CODE_SIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
+          CODE_SIGN_KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+          NOTARIZE: ${{ steps.signing.outputs.notarize }}
+          NOTARY_KEY_PATH: ${{ steps.signing.outputs.notary-key-path }}
+          NOTARY_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: ./scripts/build-dmg.sh
+
+      - name: Write Sparkle private key
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+            echo "SPARKLE_PRIVATE_KEY secret is not configured" >&2
+            exit 1
+          fi
+          install -m 600 /dev/null "$RUNNER_TEMP/sparkle-private-key"
+          printf '%s' "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle-private-key"
+
+      - name: Build Sparkle appcast
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          SPARKLE_PRIVATE_KEY_FILE: ${{ runner.temp }}/sparkle-private-key
+        run: ./scripts/make-appcast.sh
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)"
           DMG="build/release/OpenCode-Go-Meter-${VERSION}.dmg"
           CHECKSUM="${DMG}.sha256"
-          test -f "$DMG"
-          test -f "$CHECKSUM"
+          APPCAST="build/release/appcast.xml"
+          for file in "$DMG" "$CHECKSUM" "$APPCAST"; do
+            if [[ ! -f "$file" ]]; then
+              echo "Missing release asset: $file" >&2
+              exit 1
+            fi
+          done
 
           NOTES_FILE="$(mktemp)"
           {
-            printf 'Universal DMG for macOS 14 or later (Apple silicon and Intel).\n\n'
-            printf 'The app is ad-hoc signed and not notarized. On first launch, right-click the app in Finder and choose **Open**, or approve it in System Settings > Privacy & Security > **Open Anyway**. Verify the download against the attached `.sha256` file. See the README for installation and usage details.\n\n'
+            printf 'Universal DMG for macOS 14 or later (Apple silicon and Intel). Signed with a Developer ID Application certificate and notarized by Apple.\n\n'
+            printf 'Open the DMG, drag **OpenCode Go Meter** to **Applications**, and launch it. You can verify the download with the attached .sha256 file.\n\n'
+            printf 'This release includes Sparkle automatic updates. If you are installing from v1.2.1 or earlier, install this release manually once; later versions can be installed from the app via **Check for Updates…**.\n\n'
             printf '### Changes\n\n'
             gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
               -f tag_name="${GITHUB_REF_NAME}" --jq .body
           } > "$NOTES_FILE"
 
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$DMG" "$CHECKSUM" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$GITHUB_REF_NAME" "$DMG" "$CHECKSUM" "$APPCAST" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file "$NOTES_FILE"
           else
-            gh release create "$GITHUB_REF_NAME" "$DMG" "$CHECKSUM" \
+            gh release create "$GITHUB_REF_NAME" "$DMG" "$CHECKSUM" "$APPCAST" \
               --repo "$GITHUB_REPOSITORY" \
               --title "OpenCode Go Meter ${VERSION}" \
               --notes-file "$NOTES_FILE" \

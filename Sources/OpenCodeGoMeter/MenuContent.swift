@@ -9,6 +9,7 @@ private enum MeterWindow {
 
 struct MenuContent: View {
     @ObservedObject var model: UsageModel
+    var checkForUpdates: () -> Void = {}
 
     private var l10n: L10n {
         L10n(language: model.language)
@@ -134,6 +135,9 @@ struct MenuContent: View {
                         model.chooseCLIPath()
                     }
                     Divider()
+                    Button(l10n.checkForUpdates) {
+                        checkForUpdates()
+                    }
                     Button(l10n.version(model.versionText)) {}
                         .disabled(true)
                     Divider()

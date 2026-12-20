@@ -66,6 +66,7 @@ struct L10n: Sendable {
     var launchAtLogin: String { tr ? "Açılışta başlat" : "Launch at login" }
     var chooseOpenCodePath: String { tr ? "opencode yolunu seç…" : "Choose opencode path…" }
     var choosePath: String { tr ? "Yol seç" : "Choose path" }
+    var checkForUpdates: String { tr ? "Güncellemeleri kontrol et…" : "Check for Updates…" }
     var quit: String { tr ? "Çıkış" : "Quit" }
     var limitBadge: String { tr ? "LİMİT" : "LIMIT" }
     var consoleBudgets: String { tr ? "Console bütçeleri" : "Console budgets" }

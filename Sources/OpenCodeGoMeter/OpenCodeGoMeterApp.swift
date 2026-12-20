@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct OpenCodeGoMeterApp: App {
     @StateObject private var model: UsageModel
+    @StateObject private var updater: UpdaterModel
 
     init() {
         if CommandLine.arguments.contains("--check") {
@@ -35,11 +36,14 @@ struct OpenCodeGoMeterApp: App {
             }
         }
         _model = StateObject(wrappedValue: UsageModel())
+        _updater = StateObject(wrappedValue: UpdaterModel())
     }
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(model: model)
+            MenuContent(model: model, checkForUpdates: {
+                updater.checkForUpdates()
+            })
         } label: {
             MenuBarLabel(model: model)
         }
