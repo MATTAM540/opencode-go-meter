@@ -38,6 +38,8 @@ final class UsageModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var resolvedCLIPath: String?
     @Published private(set) var language: AppLanguage = .english
+    let shortVersion: String
+    let versionText: String
     @Published private var errorState: ErrorState?
 
     @Published var languagePreference: AppLanguagePreference = .system {
@@ -69,12 +71,20 @@ final class UsageModel: ObservableObject {
     private static let staleAfter: TimeInterval = 30
     private static let donateURLInfoKey = "OpenCodeGoMeterDonateURL"
 
+    private let isPreview: Bool
     private var timer: Timer?
     private var refreshTask: Task<Void, Never>?
     private var wakeObserver: NSObjectProtocol?
     private var isUpdatingLaunchAtLogin = false
 
     init() {
+        isPreview = false
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        shortVersion = short
+        versionText = "\(short) (\(build))"
+
         resolvedCLIPath = UserDefaults.standard.string(forKey: SettingsKeys.cliPath)
         if let path = resolvedCLIPath,
            !FileManager.default.isExecutableFile(atPath: path) {
@@ -116,10 +126,26 @@ final class UsageModel: ObservableObject {
         refresh()
     }
 
+    /// Creates a model with fixed data for previews and documentation snapshots.
+    init(
+        previewData: UsageData,
+        language: AppLanguage,
+        lastUpdated: Date,
+        shortVersion: String,
+        buildVersion: String
+    ) {
+        isPreview = true
+        self.shortVersion = shortVersion
+        self.versionText = "\(shortVersion) (\(buildVersion))"
+        self.data = previewData
+        self.lastUpdated = lastUpdated
+        self.language = language
+    }
+
     // MARK: Refresh
 
     func refresh() {
-        guard refreshTask == nil else { return }
+        guard !isPreview, refreshTask == nil else { return }
 
         isLoading = true
         let cliOverride = resolvedCLIPath

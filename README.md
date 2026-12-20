@@ -8,6 +8,10 @@ OpenCode Go Meter is a small native SwiftUI menu bar app for macOS that shows yo
 
 ## English
 
+<img src="docs/screenshots/panel-en.png" width="360" alt="OpenCode Go Meter panel in English">
+
+*Screenshot uses sample data.*
+
 ### Features
 
 - Menu bar icon and percentage for the selected window (default: **5-hour**). Choose **5-hour**, **weekly**, **monthly**, or **highest** percentage from the `…` menu.
@@ -54,7 +58,7 @@ Prebuilt universal DMGs (Apple silicon and Intel) are attached to the [Releases 
 2. Optionally verify the download:
 
    ```bash
-   shasum -a 256 -c OpenCode-Go-Meter-1.2.0.dmg.sha256
+   shasum -a 256 -c OpenCode-Go-Meter-1.2.1.dmg.sha256
    ```
 
 3. Open the DMG, drag **OpenCode Go Meter** to **Applications**, eject the disk image, and launch the app.
@@ -110,7 +114,7 @@ You can test the data path without the UI:
 Example output:
 
 ```text
-version: 1.2.0 (3)
+version: 1.2.1 (4)
 cli: /Users/you/.opencode/bin/opencode
 workspace: Default
 rolling: 4% limited=false
@@ -152,6 +156,8 @@ Other flags:
 | `Sources/OpenCodeGoMeter/OpenCodeMark.swift` | Template menu bar icon drawn in code |
 | `Resources/Info.plist` | App bundle metadata and donation URL |
 | `Tests/OpenCodeGoMeterTests/LocalizationTests.swift` | Unit tests for localization, metrics, and duration formatting |
+| `Tests/OpenCodeGoMeterTests/ScreenshotRendererTests.swift` | README screenshot generator (runs when `RENDER_SCREENSHOTS_DIR` is set) |
+| `docs/screenshots/` | README screenshots rendered from the app UI with sample data |
 | `scripts/build-app.sh` | Release build, optional universal binary, bundle assembly, ad-hoc signing, and optional install |
 | `scripts/build-dmg.sh` | Universal DMG build, mount/signature verification, and SHA-256 checksum |
 | `.github/workflows/build.yml` | CI build and DMG verification on macOS |
@@ -159,7 +165,7 @@ Other flags:
 
 ### Contributing
 
-Issues and pull requests are welcome. Keep changes focused, run `swift test` and `./scripts/build-dmg.sh` before opening a PR, and avoid including personal data (workspace names, local paths, tokens) in issues or logs. Maintainers publish a release by pushing a version tag such as `v1.2.0`; the Release workflow runs the tests, builds the DMG, and attaches it and its checksum to the GitHub Release.
+Issues and pull requests are welcome. Keep changes focused, run `swift test` and `./scripts/build-dmg.sh` before opening a PR, and avoid including personal data (workspace names, local paths, tokens) in issues or logs. To regenerate the README screenshots, run `RENDER_SCREENSHOTS_DIR=docs/screenshots swift test --filter ScreenshotRendererTests`. Maintainers publish a release by pushing a version tag such as `v1.2.1`; the Release workflow runs the tests, builds the DMG, and attaches it and its checksum to the GitHub Release.
 
 ### License
 
@@ -172,6 +178,10 @@ Issues and pull requests are welcome. Keep changes focused, run `swift test` and
 OpenCode Go Meter, OpenCode Go kullanım limitlerini tek bakışta gösteren küçük ve yerel bir SwiftUI macOS menü çubuğu uygulamasıdır: 5 saatlik kayan pencere, haftalık limit ve aylık limit.
 
 > Bu resmî olmayan bir projedir. OpenCode ile bağlantılı değildir; OpenCode tarafından desteklenmez veya onaylanmaz. OpenCode adı ve logosu ilgili sahiplerine aittir.
+
+<img src="docs/screenshots/panel-tr.png" width="360" alt="OpenCode Go Meter paneli (Türkçe)">
+
+*Ekran görüntüsü örnek veri kullanır.*
 
 ### Özellikler
 
@@ -221,7 +231,7 @@ opencode api get /api/experimental/usage/limits
 2. İsteğe bağlı olarak indirmeyi doğrulayın:
 
    ```bash
-   shasum -a 256 -c OpenCode-Go-Meter-1.2.0.dmg.sha256
+   shasum -a 256 -c OpenCode-Go-Meter-1.2.1.dmg.sha256
    ```
 
 3. DMG'yi açın, **OpenCode Go Meter** uygulamasını **Applications** klasörüne sürükleyin, disk imajını çıkarın ve uygulamayı başlatın.
@@ -277,7 +287,7 @@ Veri yolunu arayüz olmadan test edebilirsiniz:
 Örnek çıktı:
 
 ```text
-version: 1.2.0 (3)
+version: 1.2.1 (4)
 cli: /Users/you/.opencode/bin/opencode
 workspace: Default
 rolling: 4% limited=false
@@ -319,6 +329,8 @@ Diğer bayraklar:
 | `Sources/OpenCodeGoMeter/OpenCodeMark.swift` | Kodla çizilen template menü çubuğu simgesi |
 | `Resources/Info.plist` | Uygulama paketi meta verileri ve bağış adresi |
 | `Tests/OpenCodeGoMeterTests/LocalizationTests.swift` | Yerelleştirme, metrikler ve süre biçimlendirme birim testleri |
+| `Tests/OpenCodeGoMeterTests/ScreenshotRendererTests.swift` | README ekran görüntüsü üreticisi (`RENDER_SCREENSHOTS_DIR` ayarlıysa çalışır) |
+| `docs/screenshots/` | Uygulama arayüzünden örnek veriyle üretilen README ekran görüntüleri |
 | `scripts/build-app.sh` | Release derleme, isteğe bağlı evrensel ikili, paket oluşturma, ad-hoc imzalama ve isteğe bağlı kurulum |
 | `scripts/build-dmg.sh` | Evrensel DMG derleme, bağlama/imza doğrulaması ve SHA-256 sağlama toplamı |
 | `.github/workflows/build.yml` | macOS üzerinde CI derlemesi ve DMG doğrulaması |
@@ -326,7 +338,7 @@ Diğer bayraklar:
 
 ### Katkıda bulunma
 
-Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Değişiklikleri odaklı tutun, PR açmadan önce `swift test` ve `./scripts/build-dmg.sh` çalıştırın ve hata bildirimlerinde veya günlüklerde kişisel verileri (çalışma alanı adları, yerel yollar, belirteçler) paylaşmaktan kaçının. Bakımcılar `v1.2.0` gibi bir sürüm etiketi göndererek sürüm yayımlar; Release workflow testleri çalıştırır, DMG'yi derler ve sağlama toplamıyla birlikte GitHub Sürümüne ekler.
+Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Değişiklikleri odaklı tutun, PR açmadan önce `swift test` ve `./scripts/build-dmg.sh` çalıştırın ve hata bildirimlerinde veya günlüklerde kişisel verileri (çalışma alanı adları, yerel yollar, belirteçler) paylaşmaktan kaçının. README ekran görüntülerini yeniden üretmek için `RENDER_SCREENSHOTS_DIR=docs/screenshots swift test --filter ScreenshotRendererTests` çalıştırın. Bakımcılar `v1.2.1` gibi bir sürüm etiketi göndererek sürüm yayımlar; Release workflow testleri çalıştırır, DMG'yi derler ve sağlama toplamıyla birlikte GitHub Sürümüne ekler.
 
 ### Lisans
 

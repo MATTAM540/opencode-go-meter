@@ -134,7 +134,7 @@ struct MenuContent: View {
                         model.chooseCLIPath()
                     }
                     Divider()
-                    Button(l10n.version(versionText)) {}
+                    Button(l10n.version(model.versionText)) {}
                         .disabled(true)
                     Divider()
                     Button(l10n.quit) {
@@ -177,7 +177,7 @@ struct MenuContent: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                Text("v\(shortVersion)")
+                Text("v\(model.shortVersion)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize()
@@ -188,18 +188,6 @@ struct MenuContent: View {
                     .controlSize(.mini)
             }
         }
-    }
-
-    private var shortVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-    }
-
-    private var buildVersion: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-    }
-
-    private var versionText: String {
-        "\(shortVersion) (\(buildVersion))"
     }
 
     private var updatedText: String {
@@ -264,9 +252,7 @@ private struct MeterRow: View {
                     .foregroundStyle(tint)
             }
 
-            ProgressView(value: min(max(meter.percent, 0), 100), total: 100)
-                .progressViewStyle(.linear)
-                .tint(tint)
+            MeterBar(percent: meter.percent, tint: tint, accessibilityLabel: title)
 
             Text(resetText)
                 .font(.caption2)
@@ -282,6 +268,29 @@ private struct MeterRow: View {
             return .orange
         }
         return .green
+    }
+}
+
+private struct MeterBar: View {
+    let percent: Double
+    let tint: Color
+    let accessibilityLabel: String
+
+    var body: some View {
+        GeometryReader { proxy in
+            let fraction = min(max(percent, 0), 100) / 100
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(0.10))
+                Capsule()
+                    .fill(tint)
+                    .frame(width: proxy.size.width * fraction)
+            }
+        }
+        .frame(height: 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(accessibilityLabel))
+        .accessibilityValue(Text("\(Int(percent.rounded()))%"))
     }
 }
 
