@@ -6,6 +6,8 @@ enum MenuBarMetric: String, CaseIterable, Identifiable {
     case monthly
     case maximum
 
+    static let defaultMetric: MenuBarMetric = .maximum
+
     var id: String { rawValue }
 
     func title(in language: AppLanguage) -> String {

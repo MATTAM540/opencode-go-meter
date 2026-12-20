@@ -50,7 +50,7 @@ final class UsageModel: ObservableObject {
         }
     }
 
-    @Published var menuBarMetric: MenuBarMetric = .rolling {
+    @Published var menuBarMetric: MenuBarMetric = MenuBarMetric.defaultMetric {
         didSet {
             UserDefaults.standard.set(menuBarMetric.rawValue, forKey: SettingsKeys.menuBarMetric)
         }

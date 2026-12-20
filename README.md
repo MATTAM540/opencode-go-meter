@@ -16,7 +16,7 @@ OpenCode Go Meter is a small native SwiftUI menu bar app for macOS that shows yo
 
 ### Features
 
-- Menu bar icon and percentage for the selected window (default: **5-hour**). Choose **5-hour**, **weekly**, **monthly**, or **highest** percentage from the `…` menu.
+- Menu bar icon and percentage for the selected window (default: **highest**). Choose **5-hour**, **weekly**, **monthly**, or **highest** percentage from the `…` menu.
 - Popover panel with all three windows, color-coded progress bars, and reset times.
 - Limit warning: when a limit is reached, the panel shows a red `LİMİT` label and the menu bar shows a warning triangle.
 - Short Console budgets summary when budgets are returned by the API.
@@ -63,7 +63,7 @@ Prebuilt universal DMGs (Apple silicon and Intel) are attached to the [Releases 
 2. Optionally verify the download:
 
    ```bash
-   shasum -a 256 -c OpenCode-Go-Meter-1.3.0.dmg.sha256
+   shasum -a 256 -c OpenCode-Go-Meter-1.3.1.dmg.sha256
    ```
 
 3. Open the DMG, drag **OpenCode Go Meter** to **Applications**, eject the disk image, and launch the app.
@@ -123,14 +123,14 @@ You can test the data path without the UI:
 Example output:
 
 ```text
-version: 1.3.0 (5)
+version: 1.3.1 (6)
 cli: /Users/you/.opencode/bin/opencode
 workspace: Default
 rolling: 4% limited=false
 weekly: 19% limited=false
 monthly: 35% limited=false
 budgets: 0
-menuBarMetric: rolling
+menuBarMetric: maximum
 ```
 
 Other flags:
@@ -180,7 +180,7 @@ Other flags:
 
 ### Contributing
 
-Issues and pull requests are welcome. Keep changes focused, run `swift test` and `./scripts/build-dmg.sh` before opening a PR, and avoid including personal data (workspace names, local paths, tokens) in issues or logs. To regenerate the README screenshots, run `RENDER_SCREENSHOTS_DIR=docs/screenshots swift test --filter ScreenshotRendererTests`. Maintainers publish a release by pushing a version tag such as `v1.3.0`; the Release workflow runs the tests, builds a Developer ID signed and notarized DMG, creates the Sparkle appcast, and attaches the DMG, checksum, and appcast to the GitHub Release. Release publishing requires the repository secrets `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `ASC_API_KEY`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `SPARKLE_PRIVATE_KEY`.
+Issues and pull requests are welcome. Keep changes focused, run `swift test` and `./scripts/build-dmg.sh` before opening a PR, and avoid including personal data (workspace names, local paths, tokens) in issues or logs. To regenerate the README screenshots, run `RENDER_SCREENSHOTS_DIR=docs/screenshots swift test --filter ScreenshotRendererTests`. Maintainers publish a release by pushing a version tag such as `v1.3.1`; the Release workflow runs the tests, builds a Developer ID signed and notarized DMG, creates the Sparkle appcast, and attaches the DMG, checksum, and appcast to the GitHub Release. Release publishing requires the repository secrets `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `ASC_API_KEY`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `SPARKLE_PRIVATE_KEY`.
 
 ### License
 
@@ -200,7 +200,7 @@ OpenCode Go Meter, OpenCode Go kullanım limitlerini tek bakışta gösteren kü
 
 ### Özellikler
 
-- Menü çubuğunda OpenCode simgesi ve seçilen pencerenin yüzdesi (varsayılan: **5 saatlik**). `…` menüsünden **5 saatlik**, **haftalık**, **aylık** veya **en yüksek** yüzde seçilebilir.
+- Menü çubuğunda OpenCode simgesi ve seçilen pencerenin yüzdesi (varsayılan: **en yüksek**). `…` menüsünden **5 saatlik**, **haftalık**, **aylık** veya **en yüksek** yüzde seçilebilir.
 - Açılır panelde üç pencerenin yüzdesi, renkli ilerleme çubukları ve sıfırlanma zamanları.
 - Limit uyarısı: bir limit dolduğunda panelde kırmızı `LİMİT` etiketi, menü çubuğunda uyarı üçgeni görünür.
 - API bütçe döndürdüğünde Console bütçeleri için kısa bir özet.
@@ -249,7 +249,7 @@ opencode api get /api/experimental/usage/limits
 2. İsteğe bağlı olarak indirmeyi doğrulayın:
 
    ```bash
-   shasum -a 256 -c OpenCode-Go-Meter-1.3.0.dmg.sha256
+   shasum -a 256 -c OpenCode-Go-Meter-1.3.1.dmg.sha256
    ```
 
 3. DMG'yi açın, **OpenCode Go Meter** uygulamasını **Applications** klasörüne sürükleyin, disk imajını çıkarın ve uygulamayı başlatın.
@@ -309,14 +309,14 @@ Veri yolunu arayüz olmadan test edebilirsiniz:
 Örnek çıktı:
 
 ```text
-version: 1.3.0 (5)
+version: 1.3.1 (6)
 cli: /Users/you/.opencode/bin/opencode
 workspace: Default
 rolling: 4% limited=false
 weekly: 19% limited=false
 monthly: 35% limited=false
 budgets: 0
-menuBarMetric: rolling
+menuBarMetric: maximum
 ```
 
 Diğer bayraklar:
@@ -366,7 +366,7 @@ Diğer bayraklar:
 
 ### Katkıda bulunma
 
-Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Değişiklikleri odaklı tutun, PR açmadan önce `swift test` ve `./scripts/build-dmg.sh` çalıştırın ve hata bildirimlerinde veya günlüklerde kişisel verileri (çalışma alanı adları, yerel yollar, belirteçler) paylaşmaktan kaçının. README ekran görüntülerini yeniden üretmek için `RENDER_SCREENSHOTS_DIR=docs/screenshots swift test --filter ScreenshotRendererTests` çalıştırın. Bakımcılar `v1.3.0` gibi bir sürüm etiketi göndererek sürüm yayımlar; Release workflow testleri çalıştırır, Developer ID ile imzalı ve notarize edilmiş DMG'yi derler, Sparkle appcast'ini oluşturur ve DMG, sağlama toplamı ve appcast'i GitHub Sürümüne ekler. Sürüm yayımlamak için `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `ASC_API_KEY`, `ASC_KEY_ID`, `ASC_ISSUER_ID` ve `SPARKLE_PRIVATE_KEY` deposu secret'ları gerekir.
+Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Değişiklikleri odaklı tutun, PR açmadan önce `swift test` ve `./scripts/build-dmg.sh` çalıştırın ve hata bildirimlerinde veya günlüklerde kişisel verileri (çalışma alanı adları, yerel yollar, belirteçler) paylaşmaktan kaçının. README ekran görüntülerini yeniden üretmek için `RENDER_SCREENSHOTS_DIR=docs/screenshots swift test --filter ScreenshotRendererTests` çalıştırın. Bakımcılar `v1.3.1` gibi bir sürüm etiketi göndererek sürüm yayımlar; Release workflow testleri çalıştırır, Developer ID ile imzalı ve notarize edilmiş DMG'yi derler, Sparkle appcast'ini oluşturur ve DMG, sağlama toplamı ve appcast'i GitHub Sürümüne ekler. Sürüm yayımlamak için `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `ASC_API_KEY`, `ASC_KEY_ID`, `ASC_ISSUER_ID` ve `SPARKLE_PRIVATE_KEY` deposu secret'ları gerekir.
 
 ### Lisans
 

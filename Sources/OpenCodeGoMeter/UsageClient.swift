@@ -322,7 +322,7 @@ extension UsageClient {
                 print("monthly: \(Int(go.monthly.percent))% limited=\(go.monthly.limited)")
             }
             print("budgets: \(data.budgets?.count ?? 0)")
-            print("menuBarMetric: \(UserDefaults.standard.string(forKey: SettingsKeys.menuBarMetric) ?? "rolling")")
+            print("menuBarMetric: \(UserDefaults.standard.string(forKey: SettingsKeys.menuBarMetric) ?? MenuBarMetric.defaultMetric.rawValue)")
             exit(0)
         } catch {
             let message = (error as? UsageError)?.message(in: .english) ?? error.localizedDescription

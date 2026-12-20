@@ -102,6 +102,7 @@ final class LocalizationTests: XCTestCase {
             monthly: UsageMeter(percent: 71, limited: true, resetsAt: nil)
         )
 
+        XCTAssertEqual(MenuBarMetric.defaultMetric, .maximum)
         XCTAssertEqual(MenuBarMetric.rolling.title(in: .turkish), "5 saatlik")
         XCTAssertEqual(MenuBarMetric.rolling.title(in: .english), "5-hour")
         XCTAssertEqual(MenuBarMetric.weekly.title(in: .english), "Weekly")
