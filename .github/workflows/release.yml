@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validate Info.plist
+        run: plutil -lint Resources/Info.plist
+
+      - name: Build DMG
+        run: ./scripts/build-dmg.sh
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          DMG="build/release/OpenCode-Go-Meter-${VERSION}.dmg"
+          CHECKSUM="${DMG}.sha256"
+          test -f "$DMG"
+          test -f "$CHECKSUM"
+
+          NOTES_FILE="$(mktemp)"
+          {
+            printf 'Universal DMG for macOS 14 or later (Apple silicon and Intel).\n\n'
+            printf 'The app is ad-hoc signed and not notarized. On first launch, right-click the app in Finder and choose **Open**, or approve it in System Settings > Privacy & Security > **Open Anyway**. Verify the download against the attached `.sha256` file. See the README for installation and usage details.\n\n'
+            printf '### Changes\n\n'
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+              -f tag_name="${GITHUB_REF_NAME}" --jq .body
+          } > "$NOTES_FILE"
+
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$DMG" "$CHECKSUM" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file "$NOTES_FILE"
+          else
+            gh release create "$GITHUB_REF_NAME" "$DMG" "$CHECKSUM" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "OpenCode Go Meter ${VERSION}" \
+              --notes-file "$NOTES_FILE" \
+              --verify-tag
+          fi

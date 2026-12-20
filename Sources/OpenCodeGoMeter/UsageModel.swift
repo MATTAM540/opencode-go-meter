@@ -3,7 +3,7 @@ import Combine
 import ServiceManagement
 import os
 
-private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.opencodegomter.app", category: "usage")
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.opencodegometer.app", category: "usage")
 
 private enum RefreshOutcome: Sendable {
     case success(UsageData, String)

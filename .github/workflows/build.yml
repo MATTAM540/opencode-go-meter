@@ -2,6 +2,8 @@ name: Build
 
 on:
   push:
+    branches:
+      - "**"
   pull_request:
 
 jobs:
@@ -13,5 +15,5 @@ jobs:
       - name: Validate Info.plist
         run: plutil -lint Resources/Info.plist
 
-      - name: Build app bundle
-        run: ./scripts/build-app.sh
+      - name: Build DMG
+        run: ./scripts/build-dmg.sh

@@ -24,7 +24,7 @@ The app interface is currently in Turkish. This README documents every control i
 - Swift 6 toolchain (Xcode 16 or newer, or Swift 6 command line tools) to build from source
 - [OpenCode CLI](https://opencode.ai) installed and signed in to an account with an active OpenCode Go subscription (Go, Go Plus, or Go Teams)
 
-The build script produces a binary for the architecture of the Mac it runs on (Apple silicon or Intel).
+`./scripts/build-app.sh` builds for the architecture of the current Mac. `./scripts/build-app.sh --universal` and `./scripts/build-dmg.sh` build a universal binary for Apple silicon and Intel Macs.
 
 ### How it works
 
@@ -47,7 +47,22 @@ opencode api get /api/experimental/usage/limits
 - Diagnostic messages are written to the local macOS unified log and are not sent anywhere by the app.
 - When sharing `--check` output or logs publicly, redact your workspace name and local paths.
 
-### Installation
+### Install from a release
+
+Prebuilt universal DMGs (Apple silicon and Intel) are attached to the [Releases page](../../releases/latest).
+
+1. Download `OpenCode-Go-Meter-<version>.dmg` and `OpenCode-Go-Meter-<version>.dmg.sha256` from the latest release.
+2. Optionally verify the download:
+
+   ```bash
+   shasum -a 256 -c OpenCode-Go-Meter-1.1.0.dmg.sha256
+   ```
+
+3. Open the DMG, drag **OpenCode Go Meter** to **Applications**, eject the disk image, and launch the app.
+
+The release build is ad-hoc signed and not notarized. On first launch, macOS Gatekeeper may block it as an unidentified developer. Open it from Finder with right-click > **Open**, or approve it in System Settings > Privacy & Security > **Open Anyway**. Download builds only from this repository's Releases page.
+
+### Build from source
 
 Build and install a copy in `/Applications` for everyday use:
 
@@ -63,10 +78,18 @@ Build a development copy in `build/` only:
 open "build/OpenCode Go Meter.app"
 ```
 
+Build a universal release DMG locally:
+
+```bash
+./scripts/build-dmg.sh
+```
+
+This produces `build/release/OpenCode-Go-Meter-<version>.dmg` and a matching `.sha256` file. The script verifies the app signature, mounts the DMG, checks that the app bundle and `Applications` link are present, and confirms both `arm64` and `x86_64` slices.
+
 Notes:
 
 - Do not run both copies at the same time; you will see two icons in the menu bar. Keep only the `/Applications` copy for everyday use.
-- The app is ad-hoc signed and not notarized. Building from source is the supported way to run it. If you publish prebuilt binaries, sign them with a Developer ID certificate and notarize them.
+- The app is ad-hoc signed and not notarized. Building from source or using the ad-hoc signed release DMG is the supported way to run it. If you publish your own prebuilt binaries, sign them with a Developer ID certificate and notarize them.
 - An ad-hoc signature changes with every rebuild. After rebuilding and reinstalling with `--install`, refresh the login item once with `--login-off`, then `--login-on`.
 
 ### Usage
@@ -127,12 +150,14 @@ Other flags:
 | `Sources/OpenCodeGoMeter/MenuBarMetric.swift` | Menu bar metric selection |
 | `Sources/OpenCodeGoMeter/OpenCodeMark.swift` | Template menu bar icon drawn in code |
 | `Resources/Info.plist` | App bundle metadata |
-| `scripts/build-app.sh` | Release build, app bundle assembly, and ad-hoc signing |
-| `.github/workflows/build.yml` | CI build on macOS |
+| `scripts/build-app.sh` | Release build, optional universal binary, bundle assembly, ad-hoc signing, and optional install |
+| `scripts/build-dmg.sh` | Universal DMG build, mount/signature verification, and SHA-256 checksum |
+| `.github/workflows/build.yml` | CI build and DMG verification on macOS |
+| `.github/workflows/release.yml` | Tag-triggered GitHub Release with DMG and checksum |
 
 ### Contributing
 
-Issues and pull requests are welcome. Keep changes focused, run `./scripts/build-app.sh` before opening a PR, and avoid including personal data (workspace names, local paths, tokens) in issues or logs.
+Issues and pull requests are welcome. Keep changes focused, run `./scripts/build-dmg.sh` before opening a PR, and avoid including personal data (workspace names, local paths, tokens) in issues or logs. Maintainers publish a release by pushing a version tag such as `v1.1.0`; the Release workflow builds the DMG and attaches it and its checksum to the GitHub Release.
 
 ### License
 
@@ -162,7 +187,7 @@ Uygulama arayüzü şu anda Türkçedir. Bu README'deki İngilizce bölüm tüm 
 - Kaynaktan derlemek için Swift 6 araç zinciri (Xcode 16 veya üzeri ya da Swift 6 komut satırı araçları)
 - Kurulu ve aktif bir OpenCode Go aboneliğine (Go, Go Plus veya Go Teams) sahip hesapla oturum açmış [OpenCode CLI](https://opencode.ai)
 
-Derleme betiği, çalıştığı Mac'in mimarisine (Apple silicon veya Intel) uygun bir ikili üretir.
+`./scripts/build-app.sh` çalıştığı Mac'in mimarisi için derler. `./scripts/build-app.sh --universal` ve `./scripts/build-dmg.sh` Apple silicon ve Intel Mac'ler için evrensel bir ikili üretir.
 
 ### Nasıl çalışır?
 
@@ -185,7 +210,22 @@ opencode api get /api/experimental/usage/limits
 - Tanılama mesajları yerel macOS birleşik günlüğüne yazılır; uygulama tarafından hiçbir yere gönderilmez.
 - `--check` çıktısını veya günlükleri herkese açık paylaşırken çalışma alanı adınızı ve yerel yollarınızı gizleyin.
 
-### Kurulum
+### Sürümden kurulum
+
+Önceden derlenmiş evrensel DMG'ler (Apple silicon ve Intel) [Sürümler sayfasında](../../releases/latest) yer alır.
+
+1. En son sürümden `OpenCode-Go-Meter-<sürüm>.dmg` ve `OpenCode-Go-Meter-<sürüm>.dmg.sha256` dosyalarını indirin.
+2. İsteğe bağlı olarak indirmeyi doğrulayın:
+
+   ```bash
+   shasum -a 256 -c OpenCode-Go-Meter-1.1.0.dmg.sha256
+   ```
+
+3. DMG'yi açın, **OpenCode Go Meter** uygulamasını **Applications** klasörüne sürükleyin, disk imajını çıkarın ve uygulamayı başlatın.
+
+Sürüm derlemesi ad-hoc imzalanır ve notarize edilmez. İlk açılışta macOS Gatekeeper uygulamayı "geliştirici doğrulanamadı" diye engelleyebilir. Finder'da sağ tıklayıp **Aç** ile açın veya Sistem Ayarları > Gizlilik ve Güvenlik > **Yine de Aç** bölümünden onaylayın. Derlemeleri yalnızca bu deponun Sürümler sayfasından indirin.
+
+### Kaynaktan derleme
 
 Günlük kullanım için `/Applications` içine bir kopya derleyip kurun:
 
@@ -201,10 +241,18 @@ Yalnızca `build/` içinde geliştirme kopyası derlemek için:
 open "build/OpenCode Go Meter.app"
 ```
 
+Evrensel sürüm DMG'sini yerel olarak derlemek için:
+
+```bash
+./scripts/build-dmg.sh
+```
+
+Betik `build/release/OpenCode-Go-Meter-<sürüm>.dmg` ve eşleşen `.sha256` dosyasını üretir. Betik uygulama imzasını doğrular, DMG'yi bağlar, uygulama paketinin ve `Applications` bağlantısının varlığını kontrol eder ve hem `arm64` hem `x86_64` dilimlerinin bulunduğunu doğrular.
+
 Notlar:
 
 - İki kopyayı aynı anda çalıştırmayın; menü çubuğunda iki simge görünür. Günlük kullanımda yalnızca `/Applications` kopyasını tutun.
-- Uygulama ad-hoc imzalanır ve notarization yapılmaz. Desteklenen kullanım kaynaktan derlemektir. Önceden derlenmiş ikili dosyalar yayımlarsanız Developer ID sertifikasıyla imzalayıp notarize edin.
+- Uygulama ad-hoc imzalanır ve notarization yapılmaz. Desteklenen kullanım kaynaktan derleme veya ad-hoc imzalı sürüm DMG'sidir. Kendi önceden derlenmiş ikili dosyalarınızı yayımlarsanız Developer ID sertifikasıyla imzalayıp notarize edin.
 - Ad-hoc imza her derlemede değişir. `--install` ile yeniden derleyip kurduktan sonra giriş öğesini bir kez `--login-off`, ardından `--login-on` ile yenileyin.
 
 ### Kullanım
@@ -265,12 +313,14 @@ Diğer bayraklar:
 | `Sources/OpenCodeGoMeter/MenuBarMetric.swift` | Menü çubuğu metriği seçimi |
 | `Sources/OpenCodeGoMeter/OpenCodeMark.swift` | Kodla çizilen template menü çubuğu simgesi |
 | `Resources/Info.plist` | Uygulama paketi meta verileri |
-| `scripts/build-app.sh` | Release derleme, uygulama paketi oluşturma ve ad-hoc imzalama |
-| `.github/workflows/build.yml` | macOS üzerinde CI derlemesi |
+| `scripts/build-app.sh` | Release derleme, isteğe bağlı evrensel ikili, paket oluşturma, ad-hoc imzalama ve isteğe bağlı kurulum |
+| `scripts/build-dmg.sh` | Evrensel DMG derleme, bağlama/imza doğrulaması ve SHA-256 sağlama toplamı |
+| `.github/workflows/build.yml` | macOS üzerinde CI derlemesi ve DMG doğrulaması |
+| `.github/workflows/release.yml` | Etiketle tetiklenen, DMG ve sağlama toplamını ekleyen GitHub Sürümü |
 
 ### Katkıda bulunma
 
-Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Değişiklikleri odaklı tutun, PR açmadan önce `./scripts/build-app.sh` çalıştırın ve hata bildirimlerinde veya günlüklerde kişisel verileri (çalışma alanı adları, yerel yollar, belirteçler) paylaşmaktan kaçının.
+Hata bildirimleri ve pull request'ler memnuniyetle karşılanır. Değişiklikleri odaklı tutun, PR açmadan önce `./scripts/build-dmg.sh` çalıştırın ve hata bildirimlerinde veya günlüklerde kişisel verileri (çalışma alanı adları, yerel yollar, belirteçler) paylaşmaktan kaçının. Bakımcılar `v1.1.0` gibi bir sürüm etiketi göndererek sürüm yayımlar; Release workflow DMG'yi derler ve sağlama toplamıyla birlikte GitHub Sürümüne ekler.
 
 ### Lisans
 
